@@ -1,0 +1,8 @@
+MobileSAM ONNX model export by moonbox-dev, licensed under Apache-2.0.
+https://huggingface.co/moonbox-dev/MobileSAM-ONNX/tree/b9c04f7aa9855152521728def8ac956f8746ed03/fp16
+Original model: https://github.com/ChaoningZhang/MobileSAM
+Encoder SHA-256: 69e5ab89f4aa8b10350e147dc33f3b280b6dcac1c9791cf315b818ecf2c984a3
+Decoder SHA-256: 6d0602745ee8f93e8c57d9f660d824fbfec1cfd600b9ee8a060638e076feb266
+ONNX Runtime Web 1.24.3 by Microsoft, licensed under MIT.
+https://registry.npmjs.org/onnxruntime-web/-/onnxruntime-web-1.24.3.tgz
+The local script packages the unmodified WASM runtime, JS glue and model bytes so file-based browsers can load them without a server.

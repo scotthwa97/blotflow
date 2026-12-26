@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f6fb" />
+    <title>Blotflow · Band analysis</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="example.js"></script>
+    <script defer src="analysis.js"></script>
+    <script defer src="images.js"></script>
+    <script defer src="corrections.js"></script>
+    <script defer src="sam.js"></script>
+    <script defer src="app.js"></script>
+    <script defer src="editor.js"></script>
+  </head>
+  <body>
+    <header class="mast">
+      <div class="mast-inner">
+        <span class="wordmark"
+          ><i class="mark" aria-hidden="true"><b></b><b></b><b></b></i>Blotflow</span
+        >
+        <span class="private"><i aria-hidden="true"></i>Processing on this device</span>
+      </div>
+    </header>
+    <main>
+      <div class="intro">
+        <div>
+          <h1>Band analysis</h1>
+          <p>Inspect a blot, correct its band masks, and measure signal by lane.</p>
+        </div>
+        <button class="primary import" id="import">
+          <span aria-hidden="true">＋</span> Open image
+        </button>
+        <input hidden id="file" type="file" accept=".png,.jpg,.jpeg,.tif,.tiff" />
+      </div>
+      <div id="notice" role="alert" hidden></div>
+      <div class="workbench">
+        <section class="card viewer">
+          <div class="card-head">
+            <h2>Blot viewer</h2>
+            <div class="switch" role="group" aria-label="Image display">
+              <button id="raw" aria-pressed="false">Raw</button
+              ><button id="overlay" aria-pressed="true">Overlay</button>
+            </div>
+          </div>
+          <div class="stage" id="stage">
+            <div class="fileline">
+              <span id="source">Bubble example</span><span id="dimensions"></span>
+            </div>
+            <canvas
+              id="plot"
+              role="img"
+              aria-label="Western blot exposure and segmented bands"
+            ></canvas>
+            <div class="stagefoot">
+              <span class="legend"><i></i>Band mask</span
+              ><span class="legend sel"><i></i>Selected band</span
+              ><span class="px">Coordinates in px</span>
+            </div>
+          </div>
+          <div class="selection" aria-live="polite">
+            <strong id="selected">Band selection</strong><span id="selection-note"></span>
+          </div>
+          <div class="editbar">
+            <button id="correct" class="secondary" disabled>Correct mask</button
+            ><button id="merge" class="secondary" disabled>Merge bands</button
+            ><button id="undo" class="textbutton" disabled>Undo edit</button>
+          </div>
+        </section>
+        <aside class="card controls">
+          <div class="card-head"><h2>Analysis settings</h2></div>
+          <form id="settings">
+            <div class="pair">
+              <label>Lane count<input id="count" type="number" min="1" value="3" required /></label>
+              <label
+                >Band height <small>px</small
+                ><input id="thickness" type="number" min="1" max="100" value="8" required
+              /></label>
+            </div>
+            <label
+              >Band polarity<select id="polarity">
+                <option value="dark">Dark on light</option>
+                <option value="bright">Light on dark</option>
+              </select></label
+            >
+            <div>
+              <label class="range-label" for="threshold"
+                >Score threshold <output id="score">0.65</output></label
+              >
+              <input id="threshold" type="range" min="0.05" max="0.95" step="0.05" value="0.65" />
+            </div>
+            <details>
+              <summary>Custom lane bounds</summary>
+              <label class="inside"
+                >Column intervals<input id="bounds" placeholder="12:65, 80:135" autocomplete="off"
+              /></label>
+              <p>
+                Enter left and right edges for each lane. Right edges are exclusive. Blank uses
+                equal widths.
+              </p>
+            </details>
+            <button class="primary run" type="submit" id="run">Run analysis</button>
+            <div class="status" id="status" aria-live="polite">Loading example…</div>
+          </form>
+        </aside>
+      </div>
+      <section class="card measures">
+        <div class="card-head">
+          <div class="tableheading">
+            <h2>Band measurements</h2>
+            <span id="bandcount"></span>
+          </div>
+          <button id="export" class="secondary" disabled>Export CSV</button>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Band</th>
+                <th>Lane</th>
+                <th>Area <small>(px)</small></th>
+                <th>Mean signal</th>
+                <th>Integrated signal</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <p class="footnote">
+          Integrated signal sums background-corrected intensity over the visible mask. Select a band
+          to locate it in the viewer.
+        </p>
+      </section>
+      <div class="bottom">
+        <details>
+          <summary>About this analysis</summary>
+          <p>
+            A four-parameter pixel classifier trained on synthetic blots detects visible signal. At
+            each resolved height within a lane, disconnected fragments share one band ID. MobileSAM
+            proposes a corrected outline from your Include and Exclude points. Paint or erase
+            individual pixels, then apply the draft to update the measurements. Rerunning analysis
+            replaces accepted edits. Review masks on real exposures, especially where bands touch or
+            tilt.
+          </p>
+          <p>
+            Import an upright, cropped PNG, JPEG, or single grayscale TIFF (uncompressed or
+            Deflate). Grayscale 16-bit TIFF and non-interlaced grayscale 16-bit PNG retain native
+            intensity values. Files are analyzed in your browser. Maximum image size is 4
+            megapixels.
+          </p>
+        </details>
+        <button id="split-demo" class="textbutton">Try split-band example</button
+        ><button id="reset" class="textbutton">Reload example</button>
+      </div>
+    </main>
+    <dialog id="editor" aria-labelledby="edit-title">
+      <div class="card-head">
+        <div>
+          <h2 id="edit-title"></h2>
+          <p id="edit-description"></p>
+        </div>
+      </div>
+      <div class="editor-body">
+        <div id="edit-tools" class="editbar">
+          <label
+            >Tool<select id="edit-tool">
+              <option value="include">Include point</option>
+              <option value="exclude">Exclude point</option>
+              <option value="paint">Paint pixels</option>
+              <option value="erase">Erase pixels</option>
+            </select></label
+          >
+          <label id="radius-label" hidden
+            >Brush radius (px)<input type="number" id="radius" min="0" max="20" value="1"
+          /></label>
+          <button class="secondary" id="predict">Preview with MobileSAM</button>
+          <button class="textbutton" id="clear-edits">Reset draft</button>
+        </div>
+        <label id="merge-choice" hidden
+          >Merge selected band with<select id="other-band"></select
+        ></label>
+        <canvas id="edit-plot" aria-label="Zoomed band crop for mask correction"></canvas>
+        <label class="mask-toggle"
+          ><input type="checkbox" id="show-mask" checked /> Show proposed mask</label
+        >
+        <p id="edit-metrics"></p>
+        <p role="status" aria-live="polite" id="edit-status"></p>
+      </div>
+      <div class="edit-actions">
+        <button class="secondary" id="cancel-edit">Cancel</button
+        ><button class="primary" id="apply-edit" disabled>Apply correction</button>
+      </div>
+    </dialog>
+  </body>
+</html>

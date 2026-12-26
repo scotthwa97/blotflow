@@ -1,0 +1,5 @@
+* text=auto
+app/example.js -diff linguist-generated=true
+app/mobilesam/assets.js -diff linguist-generated=true
+app/mobilesam/ThirdPartyNotices.txt linguist-vendored=true
+*.png binary
